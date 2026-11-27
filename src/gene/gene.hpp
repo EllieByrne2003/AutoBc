@@ -23,6 +23,7 @@ private:
     std::vector<std::shared_ptr<Argument>> arguements;
 
 public:
+    Gene(); // TODO implement this as a blank
     Gene(const std::string &command, const std::string &inputType, const std::string outputType, const std::vector<std::shared_ptr<Argument>> &arguements);
     // Gene(const std::string &command, const std::string &prefix, const std::string &postfix);
     // Gene(const std::string &command, const std::string &prefix, const std::string &postfix, const std::vector<std::shared_ptr<Argument>> &arguements);
