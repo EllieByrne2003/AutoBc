@@ -10,7 +10,7 @@ namespace json = boost::json;
 
 // #include "../chromosone/chromosone.hpp"
 #include "../gene/gene.hpp"
-#include "../resultCache/result/result.hpp"
+#include "../executionTree/result.hpp"
 
 typedef struct Abc_Frame_t_ Abc_Frame_t;
 
@@ -31,7 +31,7 @@ struct MutationParams {
 class Individual
 {
 private:
-    std::vector<Gene> chromosone;
+    std::vector<Gene> chromosone; // TODO fix typo
 
     // Fitness information
     bool calculated = false;
@@ -48,16 +48,26 @@ public:
 
     // Cloning, mutating and mating for working with individuals
     Individual(const Individual &individual, const MutationParams &params);
-    Individual(const Individual &individual, const float mutationRate);
+    // Individual(const Individual &individual, const float mutationRate);
     Individual(const Individual &parent1, const Individual &parent2);
 
-    Individual mutateGenes();
-    Individual removeGenes();
-    Individual addGenes();
-    
-    // ~Individual();
+    // Individual mutateGenes();
+    // Individual removeGenes();
+    // Individual addGenes();
 
-    void calculateFitness(Abc_Frame_t *pAbc);
+    // Clone and mutation operators
+    static Individual clone(const Individual &indivdual);
+    static Individual mutate(const Individual &indivdual);
+    
+    // Crossover operators
+    static Individual singlePointCross(const Individual &p1, const Individual &p2);
+    // static Individual doublePointCross(const Individual &p1, const Individual &p2); // TODO implement
+    // static Individual largestSameCross(const Individual &p1, const Individual &p2); // TODO implement
+    
+    ~Individual();
+
+    // void calculateFitness(Abc_Frame_t *pAbc);
+    std::vector<Gene> getScript(const std::string &inputType, const std::string &outputType) const;
     void calculateFitness(const Result &result);
 
     // Comparison operators for sorting by fitness
