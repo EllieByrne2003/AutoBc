@@ -19,10 +19,22 @@ DIST_CLEAN_FILES := $(OBJS)
 rwildcard=$(foreach d,$(wildcard $(addsuffix *,$(1))),$(call rwildcard,$(d)/,$(2))$(filter $(subst *,%,$(2)),$(d)))
 
 # default target
-default: show-info all
+default: show-info submodules all
+
+# build submodules
+.PHONY: submodules
+submodules:
+	@git submodule update --init --recursive
+
+# build libabc
+.PHONY: libabc
+libabc: submodules
+	@echo -e "\t" MAKE -C lib/abc libabc.a
+	@$(MAKE) -C lib/abc libabc.a
+	mv lib/abc/libabc.a lib/libabc.a
 
 # non-phony targets
-$(TARGET): build-subdirs $(OBJS) find-all-objs 
+$(TARGET): build-subdirs $(OBJS) find-all-objs libabc
 	# echo $(SOURCES)
 	@echo -e "\t" CXX $(CXXFLAGS) $(SOURCES) -o $@ lib/libabc.a -lm -ldl -lreadline -lpthread # TODO Don't like this
 	@$(CXX) -o $@ $(SOURCES) $(CXXFLAGS) lib/libabc.a -lm -ldl -lreadline -lpthread # TODO Don't like this
