@@ -1,6 +1,7 @@
 #include "gene.hpp"
 
 #include <boost/json/array.hpp>
+#include <string>
 
 #include "../abc.hpp"
 #include "../genome/genome.hpp"
@@ -185,6 +186,16 @@ std::string Gene::getInput() const {
 
 std::string Gene::getOutput() const {
     return outputType;
+}
+
+std::string Gene::getArgs() const {
+    std::string args;
+
+    for(auto arg : arguements) {
+        args += arg->to_string();
+    }
+
+    return args;
 }
 
 // // TODO update this or add other commands
