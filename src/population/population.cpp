@@ -2,16 +2,13 @@
 
 #include <algorithm>
 #include <iostream>
-#include <memory>
 #include <ostream>
 #include <string>
 #include <vector>
 #include <random>
 #include <thread>
-#include <atomic>
 
 #include "../abc.hpp"
-#include "../utils/random.hpp"
 
 #define CHANGE_CHANCE (1.0 / 3.0)
 #define REMOVE_CHANCE (1.0 / 3.0)
@@ -35,12 +32,12 @@
 // }
 
 Population::Population(const std::string &finalFormat, const std::string &priority, const int size, const int length, Abc_Ntk_t *base) :
-    finalFormat(finalFormat), priority(priority), size(size) {
-    while(indivduals.size() < size) {
+    executionTree(base), finalFormat(finalFormat), priority(priority), size(size) {
+    while(indivduals.size() <= size) {
         indivduals.push_back(Individual(length));
     }
 
-    resultCache = std::make_shared<ResultCache>(base);
+    // resultCache = std::make_shared<ResultCache>(base);
 }
 
 Population::~Population() {
@@ -234,6 +231,7 @@ void Population::createNewGeneration() {
 
 void Population::createClones(std::vector<Individual> &newGen, const int num) {
     for(int i = 0; i < num; i++) {
+        // std::cout << "Cloning: " << indivduals[i] << std::endl;
         newGen.push_back(indivduals[i]);
     }
 }
@@ -320,142 +318,140 @@ void Population::createMutants(std::vector<Individual> &newGen, const int num, c
     }
 }
 
-void runIndividuals(std::vector<Individual> &indivduals, std::atomic_int &nextIndex, Abc_Frame_t *pAbc, Abc_Ntk_t *pNtk) {
-    while(true) {
-        const int currentIndex = nextIndex.fetch_add(1, std::memory_order_relaxed);
+// void runIndividuals(std::vector<Individual> &indivduals, std::atomic_int &nextIndex, Abc_Frame_t *pAbc, Abc_Ntk_t *pNtk) {
+//     while(true) {
+//         const int currentIndex = nextIndex.fetch_add(1, std::memory_order_relaxed);
 
-        if(currentIndex >= indivduals.size()) {
-            break;
-        }
+//         if(currentIndex >= indivduals.size()) {
+//             break;
+//         }
 
-        // Create a copy of the network given
-        Abc_FrameSetCurrentNetwork(pAbc, Abc_NtkDup(pNtk));
+//         // Create a copy of the network given
+//         Abc_FrameSetCurrentNetwork(pAbc, Abc_NtkDup(pNtk));
 
-        // Calculate the fitness
-        indivduals[currentIndex].calculateFitness(pAbc);
+//         // Calculate the fitness
+//         indivduals[currentIndex].calculateFitness(pAbc);
 
-        // Delete the network to free its memory
-        Abc_FrameDeleteAllNetworks(pAbc);
-    }
-}
+//         // Delete the network to free its memory
+//         Abc_FrameDeleteAllNetworks(pAbc);
+//     }
+// }
 
-void runIndividuals2(std::shared_ptr<ResultCache> resultCache, std::vector<Individual> &indivduals, std::atomic_int &nextIndex, const std::string &finalFormat, Abc_Frame_t *pAbc) {
-    while(true) {
-        const int currentIndex = nextIndex.fetch_add(1, std::memory_order_relaxed);
+// void runIndividuals2(std::shared_ptr<ResultCache> resultCache, std::vector<Individual> &indivduals, std::atomic_int &nextIndex, const std::string &finalFormat, Abc_Frame_t *pAbc) {
+//     while(true) {
+//         const int currentIndex = nextIndex.fetch_add(1, std::memory_order_relaxed);
 
-        if(currentIndex >= indivduals.size()) {
-            break;
-        }
+//         if(currentIndex >= indivduals.size()) {
+//             break;
+//         }
 
-        Individual &indi = indivduals[currentIndex];
-        std::string command(indi.getCommand());
-        std::string_view commandView(command);
-        const Result &result = resultCache->getResult(pAbc, commandView, finalFormat);
-        // const Result &result = resultCache->getResult(pAbc, commandView, "aig");
+//         Individual &indi = indivduals[currentIndex];
+//         std::string command(indi.getCommand());
+//         std::string_view commandView(command);
+//         const Result &result = resultCache->getResult(pAbc, commandView, finalFormat);
+//         // const Result &result = resultCache->getResult(pAbc, commandView, "aig");
 
-        indi.calculateFitness(result);
-    }
-}
+//         indi.calculateFitness(result);
+//     }
+// }
 
-Stage Population::runGeneration(Abc_Frame_t **pAbc, Abc_Ntk_t **pNtks, const int nThreads) {
-    std::vector<std::thread> threads;
-    std::atomic_int nextIndividual = 0;
+// Stage Population::runGeneration(Abc_Frame_t **pAbc, Abc_Ntk_t **pNtks, const int nThreads) {
+//     std::vector<std::thread> threads;
+//     std::atomic_int nextIndividual = 0;
 
-    // int n = indivduals.size() / nThreads;
-    for(int i = 0; i < nThreads - 1; i++) {
-        // threads.emplace_back(runIndividuals, std::ref(indivduals), pAbc[i], pNtks[i], i * n, (i + 1) * n);
-        threads.emplace_back(runIndividuals, std::ref(indivduals), std::ref(nextIndividual), pAbc[i], pNtks[i]);
-    }
+//     // int n = indivduals.size() / nThreads;
+//     for(int i = 0; i < nThreads - 1; i++) {
+//         // threads.emplace_back(runIndividuals, std::ref(indivduals), pAbc[i], pNtks[i], i * n, (i + 1) * n);
+//         threads.emplace_back(runIndividuals, std::ref(indivduals), std::ref(nextIndividual), pAbc[i], pNtks[i]);
+//     }
 
-    runIndividuals(indivduals, nextIndividual, pAbc[nThreads - 1], pNtks[nThreads - 1]);
+//     runIndividuals(indivduals, nextIndividual, pAbc[nThreads - 1], pNtks[nThreads - 1]);
 
-    for(std::thread &thread : threads) {
-        thread.join();
-    }
+//     for(std::thread &thread : threads) {
+//         thread.join();
+//     }
 
-    // Show fittest
-    std::cout << "Generation: " << generation << std::endl;
-    std::cout << getFittest() << std::endl;
+//     // Show fittest
+//     std::cout << "Generation: " << generation << std::endl;
+//     std::cout << getFittest() << std::endl;
 
-    // Sort population
-    // TODO fix this so reversing isn't required
-    std::sort(indivduals.begin(), indivduals.end());
-    std::reverse(indivduals.begin(), indivduals.end());
+//     // Sort population
+//     // TODO fix this so reversing isn't required
+//     std::sort(indivduals.begin(), indivduals.end());
+//     std::reverse(indivduals.begin(), indivduals.end());
 
-    // Find new stage
-    currentStage = getStage();
+//     // Find new stage
+//     currentStage = getStage();
 
-    // Create next generation to test
-    createNewGeneration();
+//     // Create next generation to test
+//     createNewGeneration();
 
-    // // Create new population
-    // int s;
-    // std::vector<Individual> newIndividuals;
+//     // // Create new population
+//     // int s;
+//     // std::vector<Individual> newIndividuals;
 
-    // // Take fittest 10% from old population
-    // s = (10 * size) / 100;
-    // for(int i = 0; i < s; i++) {
-    //     newIndividuals.push_back(indivduals[i]);
-    // }
+//     // // Take fittest 10% from old population
+//     // s = (10 * size) / 100;
+//     // for(int i = 0; i < s; i++) {
+//     //     newIndividuals.push_back(indivduals[i]);
+//     // }
 
-    // // From top x % of population, mutate, add or remove genes to make child
-    // s = (30 * size) / 100;
-    // for(int i = 0; i < s; i++) {
-    //     const float choice = randomFloat(0.0, 1.0);
+//     // // From top x % of population, mutate, add or remove genes to make child
+//     // s = (30 * size) / 100;
+//     // for(int i = 0; i < s; i++) {
+//     //     const float choice = randomFloat(0.0, 1.0);
 
-    //     // TODO let genes be mixed and matched
-    //     if(choice < CHANGE_CHANCE) {
-    //         newIndividuals.push_back(indivduals[i].mutateGenes());
-    //     } else if(choice < (CHANGE_CHANCE + REMOVE_CHANCE)) {
-    //         newIndividuals.push_back(indivduals[i].removeGenes());
-    //     } else {
-    //         newIndividuals.push_back(indivduals[i].addGenes());
-    //     }
-    // }
+//     //     // TODO let genes be mixed and matched
+//     //     if(choice < CHANGE_CHANCE) {
+//     //         newIndividuals.push_back(indivduals[i].mutateGenes());
+//     //     } else if(choice < (CHANGE_CHANCE + REMOVE_CHANCE)) {
+//     //         newIndividuals.push_back(indivduals[i].removeGenes());
+//     //     } else {
+//     //         newIndividuals.push_back(indivduals[i].addGenes());
+//     //     }
+//     // }
 
-    // // Mate fittest 50% from old population
-    // s = (60 * size) / 100;
-    // for(int i = 0; i < s; i++) {
-    //     const Individual &parent1 = getRandomIndividual(size / 2);
-    //     const Individual &parent2 = getRandomIndividual(size / 2);
+//     // // Mate fittest 50% from old population
+//     // s = (60 * size) / 100;
+//     // for(int i = 0; i < s; i++) {
+//     //     const Individual &parent1 = getRandomIndividual(size / 2);
+//     //     const Individual &parent2 = getRandomIndividual(size / 2);
 
-    //     newIndividuals.push_back(Individual(parent1, parent2));
-    // }
+//     //     newIndividuals.push_back(Individual(parent1, parent2));
+//     // }
 
-    // indivduals = newIndividuals;
-    generation++;
+//     // indivduals = newIndividuals;
+//     generation++;
 
-    gensOnCurrentStage++;
-    return currentStage;
-}
+//     gensOnCurrentStage++;
+//     return currentStage;
+// }
 
 Stage Population::runGeneration(Abc_Frame_t **pAbc, const int nThreads) {
+    // Insert each member into the tree
+    executionTree.insert(indivduals, generation, "aig", finalFormat); // TODO need to check and pass input type
+
     std::vector<std::thread> threads;
-    std::atomic_int nextIndividual = 0;
-
-    for(int i = 0; i < nThreads - 1; i++) {
-        threads.emplace_back(runIndividuals2, resultCache, std::ref(indivduals), std::ref(nextIndividual), std::ref(finalFormat), pAbc[i]);
+    for(int i = 0; i < nThreads; i++) {
+        threads.emplace_back(&ExecutionTree::executeAll, &executionTree, pAbc[i], generation);
     }
-
-    runIndividuals2(resultCache, indivduals, nextIndividual, finalFormat, pAbc[nThreads - 1]);
 
     for(std::thread &thread : threads) {
         thread.join();
     }
 
-    // TODO have separate function to trim leaves and merge others
-    resultCache->prune();
+    for(Individual &indivdual : indivduals) {
+        const Result *result = executionTree.getResult(indivdual, "aig", finalFormat); // TODO need to check and pass input type
+        indivdual.calculateFitness(*result);
+    }
 
-    // Sort population
-    // TODO fix this so reversing isn't required
+    executionTree.prune(generation);
 
     if(priority == "levels") {
         std::sort(indivduals.begin(), indivduals.end(), Individual::prioritizeLevels);
     } else if(priority == "gates") {
         std::sort(indivduals.begin(), indivduals.end(), Individual::prioritizeGates);
     }
-    // std::sort(indivduals.begin(), indivduals.end());
-    // std::reverse(indivduals.begin(), indivduals.end());
 
     // Show fittest
     std::cout << "Generation: " << generation << std::endl;

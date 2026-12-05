@@ -1,11 +1,10 @@
 #pragma once
 
-#include <memory>
 #include <limits>
 #include <vector>
 
 #include "../individual/individual.hpp"
-#include "../resultCache/resultCache.hpp"
+#include "../executionTree/executionTree.hpp"
 
 typedef struct Abc_Frame_t_ Abc_Frame_t;
 typedef struct Abc_Ntk_t_   Abc_Ntk_t;
@@ -21,9 +20,9 @@ enum Stage {
 class Population {
 private:
     const int size;
-    int generation = 0;
+    int generation = 1;
     std::vector<Individual> indivduals;
-    std::shared_ptr<ResultCache> resultCache;
+    ExecutionTree executionTree;
 
     const std::string priority;
     const std::string finalFormat;
@@ -50,7 +49,7 @@ public:
     ~Population();
 
     // TODO should have it's own frames and just take the network
-    Stage runGeneration(Abc_Frame_t **pAbc, Abc_Ntk_t **pNtks, const int nThreads);
+    // Stage runGeneration(Abc_Frame_t **pAbc, Abc_Ntk_t **pNtks, const int nThreads);
     Stage runGeneration(Abc_Frame_t **pAbc, const int nThreads);
 
     const Individual & getFittest();
