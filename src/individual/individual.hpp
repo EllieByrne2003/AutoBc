@@ -51,6 +51,13 @@ public:
     // Individual(const Individual &individual, const float mutationRate);
     Individual(const Individual &parent1, const Individual &parent2);
 
+
+    Individual(const Individual& other) = default;
+    Individual& operator=(const Individual& other) = default;
+
+    Individual(Individual&& other) noexcept = default;
+    Individual& operator=(Individual&& other) noexcept = default;
+
     // Individual mutateGenes();
     // Individual removeGenes();
     // Individual addGenes();
@@ -67,7 +74,7 @@ public:
     ~Individual();
 
     // void calculateFitness(Abc_Frame_t *pAbc);
-    std::vector<Gene> getScript(const std::string &inputType, const std::string &outputType) const;
+    std::vector<std::string> getScript(const std::string &inputType, const std::string &outputType) const;
     void calculateFitness(const Result &result);
 
     // Comparison operators for sorting by fitness
