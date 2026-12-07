@@ -41,15 +41,12 @@ private:
     void createClones(std::vector<Individual> &newGen, const int num);
     void createChildren(std::vector<Individual> &newGen, const int num, const float portion);
     void createMutants(std::vector<Individual> &newGen, const int num, const float portion);
-    
+
 public:
-    // Population(const int size, const int startingChromosoneLength);
-    // Population(std::vector<Individual> &seedExamples, const int size, const int startingChromosoneLength);
     Population(const std::string &finalFormat, const std::string &priority, const int size, const int length, Abc_Ntk_t *base);
     ~Population();
 
     // TODO should have it's own frames and just take the network
-    // Stage runGeneration(Abc_Frame_t **pAbc, Abc_Ntk_t **pNtks, const int nThreads);
     Stage runGeneration(Abc_Frame_t **pAbc, const int nThreads);
 
     const Individual & getFittest();

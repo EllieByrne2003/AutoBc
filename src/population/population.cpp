@@ -441,7 +441,7 @@ Stage Population::runGeneration(Abc_Frame_t **pAbc, const int nThreads) {
     }
 
     for(Individual &indivdual : indivduals) {
-        const Result *result = executionTree.getResult(indivdual, "aig", finalFormat); // TODO need to check and pass input type
+        const Result *result = executionTree.getResult(indivdual, pAbc[0], generation, "aig", finalFormat); // TODO need to check and pass input type
         indivdual.calculateFitness(*result);
     }
 
