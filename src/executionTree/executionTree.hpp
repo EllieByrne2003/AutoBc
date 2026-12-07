@@ -36,6 +36,7 @@ private:
         Result    *result = nullptr;
         Abc_Ntk_t *ntk    = nullptr;
 
+        std::chrono::duration<double> time;
         const int created;
         int lastUsed;
 
@@ -50,6 +51,7 @@ private:
         ~Node();
 
         void insert(const std::span<const std::string> &script, const int gen);
+        const Node & get(const std::span<const std::string> &script) const;
         Node & get(const std::span<const std::string> &script);
 
         // void executeGene(Abc_Frame_t *frame, const Gene &gene);
@@ -58,6 +60,9 @@ private:
         void kill();  // Remove network from this Node
 
         bool root() const;                 // Has no parent
+        bool basic() const;                // Saves barely any time
+        bool simple() const;               // Saves little time
+        bool complex() const;              // Saves a lot of time
         bool budding(const int gen) const; // Recently used
         bool growing(const int gen) const; // New
         
@@ -69,8 +74,8 @@ private:
         const Abc_Ntk_t * getNtk(Abc_Frame_t *frame, const int gen); // Return or compute network at this stage
         Abc_Ntk_t * getNtkClone(Abc_Frame_t *frame, const int gen);  // Return or compute clone of network at this stage
 
-        void makeResult(Abc_Frame_t *frame, const int gen); // Compute result
-        const Result * getResult() const;                   // Return result
+        void makeResult(Abc_Frame_t *frame, const int gen);          // Compute result
+        const Result * getResult(Abc_Frame_t *frame, const int gen); // Return result
 
         const std::string & getCommand() const;
 
@@ -88,7 +93,7 @@ public:
     void insert(const std::span<Individual> &indivduals, const int gen, const std::string &inputType, const std::string &outputType);
     void insert(const Individual &indivdual, const int gen, const std::string &inputType, const std::string &outputType);
 
-    const Result * getResult(const Individual &indivdual, const std::string &inputType, const std::string &outputType);
+    const Result * getResult(const Individual &indivdual, Abc_Frame_t *frame, const int gen, const std::string &inputType, const std::string &outputType);
 
     void executeAll(Abc_Frame_t *frame, const int gen);
     bool executable() const;

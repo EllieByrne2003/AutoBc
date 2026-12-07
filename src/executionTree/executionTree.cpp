@@ -22,6 +22,7 @@
 
 // Type aliases
 
+
 ExecutionTree::Node::Node(Abc_Ntk_t *const ntk) : ntk(ntk), created(0), lastUsed(0), parent(nullptr) {
 
 }
@@ -54,6 +55,18 @@ void ExecutionTree::Node::insert(const std::span<const std::string> &script, con
     }
 }
 
+const ExecutionTree::Node & ExecutionTree::Node::get(const std::span<const std::string> &script) const {
+    if(script.empty()) {
+        return *this;
+    }
+
+    const std::string                  &current = script.front();
+    const std::span<const std::string>  next    = script.subspan(1);
+
+    std::set<Node>::iterator it = children.find(current);
+    return const_cast<Node &>(*it).get(next);
+}
+
 ExecutionTree::Node & ExecutionTree::Node::get(const std::span<const std::string> &script) {
     if(script.empty()) {
         return *this;
@@ -71,30 +84,65 @@ void ExecutionTree::Node::prune(const int gen) {
         const_cast<Node &>(child).prune(gen);
     }
 
-    if(!(root() || budding(gen) || growing(gen))) {
+    if(root() || ntk == nullptr) {
+        return;
+    }
+
+    // if(basic()) {
+    //     if((gen - lastUsed) < 1 || (gen - created) < 3)
+    //         kill();
+    // } else if(simple()) {
+    //     if((gen - lastUsed) < 3 || (gen - created) < 5)
+    //         kill();
+    // } else {
+    //     if((gen - lastUsed) < 5 || (gen - created) < 9)
+    //         kill();
+    // }
+
+    if(simple() || !(budding(gen) || growing(gen))) {
         Abc_NtkDelete(ntk);
         ntk = nullptr;
     }
+
+    // if(!(root() || budding(gen) || growing(gen))) {
+    //     Abc_NtkDelete(ntk);
+    //     ntk = nullptr;
+    // }
 }
 
-// #include <iostream>
-// void ExecutionTree::Node::kill() {
-//     std::cout << "Killing node: " << this << std::endl;
-
-//     Abc_NtkDelete(ntk);
-//     ntk = nullptr;
-// }
+void ExecutionTree::Node::kill() {
+    Abc_NtkDelete(ntk);
+    ntk = nullptr;
+}
 
 bool ExecutionTree::Node::root() const {
     return parent == nullptr;
 }
 
+bool ExecutionTree::Node::basic() const {
+    const std::chrono::duration<double> keepTime(0.10);
+
+    return time < keepTime;
+}
+
+bool ExecutionTree::Node::simple() const {
+    const std::chrono::duration<double> keepTime(0.25);
+
+    return time < keepTime;
+}
+
+bool ExecutionTree::Node::complex() const {
+    const std::chrono::duration<double> keepTime(1.00);
+
+    return time < keepTime;
+}
+
 bool ExecutionTree::Node::budding(const int gen) const {
-    return (gen - lastUsed) < 3;
+    return (gen - lastUsed) < 5;
 }
 
 bool ExecutionTree::Node::growing(const int gen) const {
-    return (gen - created) < 5;
+    return (gen - created) < 3;
 }
 
 void ExecutionTree::Node::grow(Abc_Frame_t *frame, const int gen) {
@@ -144,16 +192,32 @@ const Abc_Ntk_t * ExecutionTree::Node::getNtk(Abc_Frame_t *frame, const int gen)
     }
 
     // Run gene in frame
+    const auto start = std::chrono::system_clock::now();
     Abc_FrameSetCurrentNetwork(frame, parentClone);
     if(Cmd_CommandExecute(frame, command.c_str())) {
         Abc_FrameDeleteAllNetworks(frame);
         return nullptr;
     }
 
+    // // Get the network and clear the frame
+    // Abc_Ntk_t *const temp = Abc_FrameReadNtk(frame);
+    // Abc_FrameSetCurrentNetwork(frame, nullptr);
+
+    const auto end = std::chrono::system_clock::now();
+    time = end - start;
+
+    // const std::chrono::duration<double> keepTime(0.10);
+    // if(time < keepTime) {
+    //     return { false, temp };
+    // } else {
+    //     ntk = temp;
+    //     return { true, ntk };
+    // }
+
     // Retrieve new network, copy it and return it
-    ntk = Abc_NtkDup(Abc_FrameReadNtk(frame));
-    Abc_FrameDeleteAllNetworks(frame);
-    return Abc_NtkDup(ntk);
+    ntk = Abc_FrameReadNtk(frame);
+    Abc_FrameSetCurrentNetwork(frame, nullptr); // Don't delete anything, just remove it
+    return ntk;
 }
 
 Abc_Ntk_t * ExecutionTree::Node::getNtkClone(Abc_Frame_t *frame, const int gen) {
@@ -174,36 +238,74 @@ void ExecutionTree::Node::makeResult(Abc_Frame_t *frame, const int gen) {
     }
 
     // Get the network
-    // Abc_Ntk_t *const ntk = const_cast<Abc_Ntk_t *>(getNtk(frame, gen));
-    Abc_Ntk_t *const clone = getNtkClone(frame, gen);
+    m.lock();
+    const Abc_Ntk_t *const ntk = getNtk(frame, gen);
 
     // If nullptror non-equivalent, set error
-    if(clone == nullptr) {
+    if(ntk == nullptr) {
         result = new Result(); // TODO have function for pointer to single error result
+        resMutex.unlock();
+        m.unlock();
         return;
     }
 
     // Check levels
     int levels;
-    if(Abc_NtkIsStrash(clone)) {
-        levels = Abc_AigLevel(clone);
+    if(Abc_NtkIsStrash(ntk)) {
+        levels = Abc_AigLevel(ntk);
     } else {
-        levels = Abc_NtkLevel(clone);
+        levels = Abc_NtkLevel(ntk);
     }
 
     // Check gates
-    const int gates = Abc_NtkNodeNum(clone);
+    const int gates = Abc_NtkNodeNum(ntk);
 
     // Check equivalence
-    Abc_FrameSetCurrentNetwork(frame, clone);
+    Abc_FrameSetCurrentNetwork(frame, const_cast<Abc_Ntk_t *>(ntk));
     const bool equivalent = !Abc_ApiCec(frame, 1, (char **) &"cec");
-    Abc_FrameDeleteAllNetworks(frame);
+    Abc_FrameSetCurrentNetwork(frame, nullptr);
+    m.unlock();
 
     result = new Result(false, equivalent, levels, gates);
     resMutex.unlock();
 }
 
-const Result * ExecutionTree::Node::getResult() const {
+const Result * ExecutionTree::Node::getResult(Abc_Frame_t *frame, const int gen) {
+    std::unique_lock lock(resMutex);
+
+    if(result != nullptr) {
+        return result;
+    }
+
+    // Get the network
+    m.lock();
+    const Abc_Ntk_t *const ntk = getNtk(frame, gen);
+
+    // If nullptror non-equivalent, set error
+    if(ntk == nullptr) {
+        result = new Result(); // TODO have function for pointer to single error result
+        m.unlock();
+    } else {
+        // Check levels
+        int levels;
+        if(Abc_NtkIsStrash(ntk)) {
+            levels = Abc_AigLevel(ntk);
+        } else {
+            levels = Abc_NtkLevel(ntk);
+        }
+
+        // Check gates
+        const int gates = Abc_NtkNodeNum(ntk);
+
+        // Check equivalence
+        Abc_FrameSetCurrentNetwork(frame, const_cast<Abc_Ntk_t *>(ntk));
+        const bool equivalent = !Abc_ApiCec(frame, 1, (char **) &"cec");
+        Abc_FrameSetCurrentNetwork(frame, nullptr);
+        m.unlock();
+
+        result = new Result(false, equivalent, levels, gates);
+    }
+    
     return result;
 }
 
@@ -285,10 +387,10 @@ void ExecutionTree::insert(const Individual &indivdual, const int gen, const std
     root.insert(script, gen);
 }
 
-const Result * ExecutionTree::getResult(const Individual &indivdual, const std::string &inputType, const std::string &outputType) {
+const Result * ExecutionTree::getResult(const Individual &indivdual, Abc_Frame_t *frame, const int gen, const std::string &inputType, const std::string &outputType) {
     const std::vector<std::string> script = indivdual.getScript(inputType, outputType);
 
-    return root.get(script).getResult();
+    return root.get(script).getResult(frame, gen);
 }
 
 void ExecutionTree::executeAll(Abc_Frame_t *frame, const int gen) {
