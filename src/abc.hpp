@@ -49,7 +49,7 @@ void Abc_NtkDelete( Abc_Ntk_t * pNtk );
 // Check network types
 int Abc_NtkIsNetlist( Abc_Ntk_t * pNtk );
 int Abc_NtkIsLogic( Abc_Ntk_t * pNtk );
-int Abc_NtkIsStrash( Abc_Ntk_t * pNtk );
+int Abc_NtkIsStrash( const Abc_Ntk_t * pNtk );
 
 int Abc_NtkIsSopNetlist( Abc_Ntk_t * pNtk );
 int Abc_NtkIsBddNetlist( Abc_Ntk_t * pNtk );
@@ -69,9 +69,9 @@ int Abc_ApiCec( Abc_Frame_t * pAbc, int argc, char ** argv );
 int Abc_ApiCec2( Abc_Ntk_t * pNtk );
 
 // Getting stats on the ntk
-int Abc_NtkNodeNum( Abc_Ntk_t * pNtk );
-int Abc_AigLevel( Abc_Ntk_t * pNtk );
-int Abc_NtkLevel( Abc_Ntk_t * pNtk );
+int Abc_NtkNodeNum( const Abc_Ntk_t * pNtk );
+int Abc_AigLevel( const Abc_Ntk_t * pNtk );
+int Abc_NtkLevel( const Abc_Ntk_t * pNtk );
 
 
 #if defined(ABC_NAMESPACE)
