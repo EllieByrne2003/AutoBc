@@ -1,6 +1,5 @@
 #pragma once
 
-#include <limits>
 #include <vector>
 
 #include "../individual/individual.hpp"
@@ -28,12 +27,6 @@ private:
     const std::string finalFormat;
 
     Stage currentStage = EXPANSION;
-    int gensOnCurrentStage = 0;
-    std::string lastBestCommand;
-    int last25AvgLevels = std::numeric_limits<int>::max();
-    int last25AvgGates = std::numeric_limits<int>::max();
-    int last75AvgLevels = std::numeric_limits<int>::max();
-    int last75AvgGates = std::numeric_limits<int>::max();
 
     const Individual & getRandomIndividual(const int sampleSize);
     Stage getStage();
