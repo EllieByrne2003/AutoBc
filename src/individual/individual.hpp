@@ -48,7 +48,6 @@ public:
 
     // Cloning, mutating and mating for working with individuals
     Individual(const Individual &individual, const MutationParams &params);
-    // Individual(const Individual &individual, const float mutationRate);
     Individual(const Individual &parent1, const Individual &parent2);
 
 
@@ -57,10 +56,6 @@ public:
 
     Individual(Individual&& other) noexcept = default;
     Individual& operator=(Individual&& other) noexcept = default;
-
-    // Individual mutateGenes();
-    // Individual removeGenes();
-    // Individual addGenes();
 
     // Clone and mutation operators
     static Individual clone(const Individual &indivdual);
@@ -74,7 +69,7 @@ public:
     ~Individual();
 
     // void calculateFitness(Abc_Frame_t *pAbc);
-    std::vector<std::string> getScript(const std::string &inputType, const std::string &outputType) const;
+    std::vector<std::string> getCommands(const std::string &inputType, const std::string &outputType) const;
     void calculateFitness(const Result &result);
 
     // Comparison operators for sorting by fitness
@@ -84,12 +79,14 @@ public:
     static bool prioritizeGates(const Individual &a, const Individual &b);
     static bool prioritizeLevels(const Individual &a, const Individual &b);
 
-    std::string getCommand() const;
+    // Get info on chromosome
+    std::string getChromosomeString() const;
+    int getLength() const;
+
+    // Get info on script
+    std::string getScript(const std::string &inputType, const std::string &outputType) const;
     int getLevels() const;
     int getGates() const;
-
-    // 
-    friend std::ostream& operator<<(std::ostream& out, const Individual& indivdual);
 
     json::object to_json() const;
 };
