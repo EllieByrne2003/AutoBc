@@ -382,13 +382,13 @@ void ExecutionTree::insert(const std::span<Individual> &indivduals, const int ge
 }
 
 void ExecutionTree::insert(const Individual &indivdual, const int gen, const std::string &inputType, const std::string &outputType) {
-    const std::vector<std::string> script = indivdual.getScript(inputType, outputType);
+    const std::vector<std::string> script = indivdual.getCommands(inputType, outputType);
 
     root.insert(script, gen);
 }
 
 const Result * ExecutionTree::getResult(const Individual &indivdual, Abc_Frame_t *frame, const int gen, const std::string &inputType, const std::string &outputType) {
-    const std::vector<std::string> script = indivdual.getScript(inputType, outputType);
+    const std::vector<std::string> script = indivdual.getCommands(inputType, outputType);
 
     return root.get(script).getResult(frame, gen);
 }
