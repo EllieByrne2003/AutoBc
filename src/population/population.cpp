@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 #include <ostream>
+#include <iomanip>
 #include <string>
 #include <vector>
 #include <random>
@@ -187,31 +188,44 @@ Stage Population::runGeneration(Abc_Frame_t **pAbc, const int nThreads) {
     // Insert each member into the tree
     executionTree.insert(indivduals, generation, "aig", finalFormat); // TODO need to check and pass input type
 
+    // Execute all scripts and sub-scripts in the tree
     std::vector<std::thread> threads;
     for(int i = 0; i < nThreads; i++) {
         threads.emplace_back(&ExecutionTree::executeAll, &executionTree, pAbc[i], generation);
     }
 
+    // Wait for the above to finish
     for(std::thread &thread : threads) {
         thread.join();
     }
 
+    // Get and apply results to all individuals
     for(Individual &indivdual : indivduals) {
         const Result *result = executionTree.getResult(indivdual, pAbc[0], generation, "aig", finalFormat); // TODO need to check and pass input type
         indivdual.calculateFitness(*result);
     }
 
+    // Prune execution tree to save memory
     executionTree.prune(generation);
 
+    // Sort individuals by fittest
     if(priority == "levels") {
         std::sort(indivduals.begin(), indivduals.end(), Individual::prioritizeLevels);
     } else if(priority == "gates") {
         std::sort(indivduals.begin(), indivduals.end(), Individual::prioritizeGates);
     }
 
-    // Show fittest
-    std::cout << "Generation: " << generation << std::endl;
-    std::cout << getFittest() << std::endl;
+    // Print results of current run and best individual
+    const Individual &fittest = getFittest();
+
+    std::cout << "Generation " << std::setfill('0') << std::setw(3) << generation << " finished" << std::endl;
+    std::cout << "\tFittest" << std::endl;
+    std::cout << "\t\tChromosome " << std::endl;
+    std::cout << "\t\t\tGenes : " << fittest.getChromosomeString() << std::endl;
+    std::cout << "\t\t\tLength: " << fittest.getLength() << std::endl;
+    std::cout << "\t\tScript: "   << fittest.getScript("aig", finalFormat) << std::endl;
+    std::cout << "\t\tLevels: "   << fittest.getLevels() << std::endl;
+    std::cout << "\t\tGates : "   << fittest.getGates() << std::endl;
 
     // Find new stage
     currentStage = getStage();
